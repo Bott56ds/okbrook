@@ -1,0 +1,26 @@
+plugins { id 'net.fabricmc.fabric-loom' version '1.19-SNAPSHOT' }
+// one project, one jar per game version: gradle build -Pmc=26.3 -Pfapi=0.170.0+26.3
+def mc = findProperty('mc') ?: '26.4'
+def fapi = findProperty('fapi') ?: '0.169.4+26.4'
+version = "1.0.0+mc${mc}"
+group = 'com.bottmc'
+// use Google's copy of Maven Central, which avoids the "429 Too Many Requests" error
+repositories.configureEach { repo ->
+    if (repo instanceof MavenArtifactRepository && repo.url.toString().startsWith('https://repo.maven.apache.org')) {
+        repo.url = uri('https://maven-central.storage-download.googleapis.com/maven2/')
+    }
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${mc}"
+    implementation 'net.fabricmc:fabric-loader:0.20.1'
+    implementation "net.fabricmc.fabric-api:fabric-api:${fapi}"
+}
+java { toolchain { languageVersion = JavaLanguageVersion.of(25) } }
+
+// the built-in Anti-Leak pack is kept as one file so GitHub's upload limit is not hit
+processResources {
+    inputs.property 'mc', mc
+    filesMatching('fabric.mod.json') { filter { it.replace('"~26.4"', '"~' + mc + '"') } }
+    from(zipTree('antileak.zip')) { into 'resourcepacks/antileak' }
+}
